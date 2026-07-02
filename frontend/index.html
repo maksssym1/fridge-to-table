@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="uk" data-theme="light">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Fridgy</title>
+  <link rel="icon" type="image/png" href="/static/fridgy-logo.png"/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;1,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="/static/style.css"/>
+</head>
+<body>
+
+<!-- ══ AUTH ══════════════════════════════════════════ -->
+<div id="auth-screen" class="screen active">
+  <div class="auth-page">
+    <div class="auth-left">
+      <img src="/static/fridgy-logo.png" alt="Fridgy" class="auth-big-logo"/>
+      <h1 class="auth-brand">Fridgy</h1>
+      <p class="auth-desc" data-i18n="auth_tagline"></p>
+    </div>
+    <div class="auth-right">
+      <div class="auth-card">
+        <div class="tab-row">
+          <button class="tab active" onclick="switchTab('login',this)" data-i18n="auth_login"></button>
+          <button class="tab" onclick="switchTab('register',this)" data-i18n="auth_register"></button>
+        </div>
+        <div id="login-form" class="form-block">
+          <div class="field-wrap">
+            <label class="field-label" data-i18n="auth_email"></label>
+            <input type="email" id="login-email" data-i18n="auth_email" data-i18n-attr="placeholder"/>
+          </div>
+          <div class="field-wrap">
+            <label class="field-label" data-i18n="auth_password"></label>
+            <input type="password" id="login-password" data-i18n="auth_password" data-i18n-attr="placeholder"/>
+          </div>
+          <button class="btn-primary" onclick="login()" data-i18n="auth_login_btn"></button>
+        </div>
+        <div id="register-form" class="form-block" style="display:none">
+          <div class="field-wrap">
+            <label class="field-label" data-i18n="auth_username"></label>
+            <input type="text" id="reg-username" data-i18n="auth_username" data-i18n-attr="placeholder"/>
+          </div>
+          <div class="field-wrap">
+            <label class="field-label" data-i18n="auth_email"></label>
+            <input type="email" id="reg-email" data-i18n="auth_email" data-i18n-attr="placeholder"/>
+          </div>
+          <div class="field-wrap">
+            <label class="field-label" data-i18n="auth_password"></label>
+            <input type="password" id="reg-password" data-i18n="auth_password" data-i18n-attr="placeholder"/>
+          </div>
+          <button class="btn-primary" onclick="register()" data-i18n="auth_reg_btn"></button>
+        </div>
+        <p id="auth-error" class="error-msg"></p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ APP SHELL ══════════════════════════════════════ -->
+<div id="app-shell" style="display:none">
+  <aside class="sidebar">
+    <div class="sidebar-top">
+
+      <!-- Logo — bigger -->
+      <div class="sidebar-brand">
+        <img src="/static/fridgy-logo.png" alt="Fridgy" class="sidebar-logo"/>
+        <div>
+          <div class="sidebar-title">Fridgy</div>
+          <div class="sidebar-sub">AI Chef</div>
+        </div>
+      </div>
+
+      <!-- Navigation -->
+      <nav class="sidebar-nav">
+        <button class="nav-item active" id="nav-main" onclick="navigate('main-screen','nav-main')">
+          <span class="nav-icon">🧊</span>
+          <span class="nav-label" data-i18n="nav_fridge"></span>
+        </button>
+        <button class="nav-item" id="nav-results" onclick="navigate('results-screen','nav-results')" style="display:none">
+          <span class="nav-icon">👨‍🍳</span>
+          <span class="nav-label" data-i18n="nav_recipes"></span>
+        </button>
+        <button class="nav-item" id="nav-saved" onclick="navigate('saved-screen','nav-saved')">
+          <span class="nav-icon">❤️</span>
+          <span class="nav-label" data-i18n="nav_saved"></span>
+        </button>
+        <button class="nav-item" id="nav-settings" onclick="navigate('settings-screen','nav-settings')">
+          <span class="nav-icon">⚙️</span>
+          <span class="nav-label" data-i18n="nav_settings"></span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- Bottom: user block only (theme toggle moved to Settings) -->
+    <div class="sidebar-bottom">
+      <div class="sidebar-user" onclick="navigate('profile-screen','nav-profile')" style="cursor:pointer">
+        <div class="user-avatar" id="user-avatar">М</div>
+        <div class="user-info">
+          <div class="user-name" id="user-name">User</div>
+          <div class="user-email-small" id="user-email-small"></div>
+        </div>
+        <span class="user-chevron">›</span>
+      </div>
+      <button class="logout-link" onclick="logout()" data-i18n="logout"></button>
+    </div>
+  </aside>
+
+  <div class="content-area">
+
+    <!-- ── MAIN ──────────────────────────────────────── -->
+    <div id="main-screen" class="page active">
+      <div class="page-header">
+        <h1 class="page-title" data-i18n="main_title"></h1>
+        <p class="page-sub" data-i18n="main_sub"></p>
+      </div>
+
+      <div id="expiry-banner" class="expiry-banner" style="display:none">
+        <span data-i18n="expiry_warn"></span>
+        <span id="expiry-text"></span>
+        <span data-i18n="expiry_note"></span>
+      </div>
+
+      <div class="input-card">
+        <div class="ing-row">
+          <input type="text" id="ingredient-input" class="ing-input"
+            data-i18n="main_placeholder" data-i18n-attr="placeholder"
+            onkeydown="if(event.key==='Enter')addChip()"/>
+          <button class="btn-details" onclick="toggleIngDetails()" id="details-btn" data-i18n="main_details"></button>
+          <button class="btn-add-main" onclick="addChip()" data-i18n="main_add"></button>
+        </div>
+        <div id="ing-details" class="ing-details" style="display:none">
+          <div class="ing-details-row">
+            <div class="field-wrap-sm">
+              <label class="field-label-sm" data-i18n="main_qty"></label>
+              <input type="number" id="ing-qty" placeholder="200" min="0" step="0.1"/>
+            </div>
+            <div class="field-wrap-sm">
+              <label class="field-label-sm" data-i18n="main_unit"></label>
+              <select id="ing-unit">
+                <option value="">—</option>
+                <option value="г">г</option><option value="кг">кг</option>
+                <option value="мл">мл</option><option value="л">л</option>
+                <option value="шт">шт</option><option value="ст.л">ст.л</option>
+                <option value="ч.л">ч.л</option>
+              </select>
+            </div>
+            <div class="field-wrap-sm">
+              <label class="field-label-sm" data-i18n="main_expiry"></label>
+              <input type="date" id="ing-expiry"/>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="chips-container" class="chips-container"></div>
+
+      <button class="btn-generate" onclick="generateRecipes()" id="gen-btn">
+        <span id="gen-btn-icon">👨‍🍳</span>
+        <span id="gen-btn-text" data-i18n="main_generate"></span>
+      </button>
+      <p id="gen-error" class="error-msg"></p>
+    </div>
+
+    <!-- ── RESULTS ────────────────────────────────────── -->
+    <div id="results-screen" class="page">
+      <div class="page-header">
+        <h1 class="page-title">
+          <span data-i18n="results_title"></span> <em data-i18n="results_em"></em>
+        </h1>
+        <p class="page-sub" data-i18n="results_sub"></p>
+      </div>
+      <div id="recipes-grid" class="recipes-grid"></div>
+    </div>
+
+    <!-- ── SAVED ──────────────────────────────────────── -->
+    <div id="saved-screen" class="page">
+      <div class="page-header">
+        <h1 class="page-title" data-i18n="saved_title"></h1>
+        <p class="page-sub" data-i18n="saved_sub"></p>
+      </div>
+      <input type="text" id="saved-search" class="search-input"
+        data-i18n="saved_search" data-i18n-attr="placeholder" oninput="filterSaved()"/>
+      <div id="saved-grid" class="recipes-grid"></div>
+    </div>
+
+    <!-- ── PROFILE ────────────────────────────────────── -->
+    <div id="profile-screen" class="page">
+      <div class="page-header">
+        <h1 class="page-title" data-i18n="profile_title"></h1>
+        <p class="page-sub" data-i18n="profile_sub"></p>
+      </div>
+
+      <div class="profile-layout">
+
+        <!-- Left column -->
+        <div class="profile-col-left">
+
+          <div class="profile-section-card profile-hero-card">
+            <div class="avatar-upload-wrap">
+              <div class="big-avatar" id="big-avatar">
+                <span id="avatar-letter">М</span>
+              </div>
+            </div>
+            <div class="profile-info-center">
+              <div class="profile-username" id="profile-username-display"></div>
+              <div class="profile-email" id="profile-email-display"></div>
+            </div>
+            <div class="profile-stats-row">
+              <div class="stat-box">
+                <div class="stat-val" id="stat-saved">0</div>
+                <div class="stat-lbl" data-i18n="stat_saved"></div>
+              </div>
+              <div class="stat-box">
+                <div class="stat-val" id="stat-generated">0</div>
+                <div class="stat-lbl" data-i18n="stat_gen"></div>
+              </div>
+              <div class="stat-box">
+                <div class="stat-val" id="stat-ingredients">0</div>
+                <div class="stat-lbl" data-i18n="stat_ingr"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="profile-section-card">
+            <h3 class="section-heading" data-i18n="calorie_title"></h3>
+            <p class="section-desc" data-i18n="calorie_sub"></p>
+            <div class="calorie-input-row">
+              <input type="number" id="p-calorie-goal" placeholder="2000" min="500" max="6000" step="50"/>
+              <span class="calorie-unit" data-i18n="calorie_unit"></span>
+            </div>
+            <div class="calorie-bar-wrap" id="calorie-bar-wrap" style="display:none">
+              <div class="calorie-bar-labels">
+                <span data-i18n="calorie_today"></span>
+                <span id="calorie-consumed">0 / 0 kcal</span>
+              </div>
+              <div class="calorie-bar"><div class="calorie-bar-fill" id="calorie-bar-fill"></div></div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Right column -->
+        <div class="profile-col-right">
+
+          <div class="profile-section-card">
+            <h3 class="section-heading" data-i18n="goal_title"></h3>
+            <div class="goal-chips-row">
+              <button class="goal-chip" data-val="weight_loss"  onclick="selectGoal(this)" data-i18n="goal_loss"></button>
+              <button class="goal-chip" data-val="muscle_gain"  onclick="selectGoal(this)" data-i18n="goal_gain"></button>
+              <button class="goal-chip" data-val="maintenance"  onclick="selectGoal(this)" data-i18n="goal_maintain"></button>
+              <button class="goal-chip" data-val="just_eat"     onclick="selectGoal(this)" data-i18n="goal_eat"></button>
+              <button class="goal-chip" data-val="healthy"      onclick="selectGoal(this)" data-i18n="goal_healthy"></button>
+            </div>
+          </div>
+
+          <div class="profile-section-card">
+            <h3 class="section-heading" data-i18n="diet_title"></h3>
+            <div class="goal-chips-row">
+              <button class="goal-chip" data-val=""            onclick="selectDiet(this)" data-i18n="diet_normal"></button>
+              <button class="goal-chip" data-val="vegan"       onclick="selectDiet(this)" data-i18n="diet_vegan"></button>
+              <button class="goal-chip" data-val="vegetarian"  onclick="selectDiet(this)" data-i18n="diet_veg"></button>
+              <button class="goal-chip" data-val="keto"        onclick="selectDiet(this)" data-i18n="diet_keto"></button>
+              <button class="goal-chip" data-val="paleo"       onclick="selectDiet(this)" data-i18n="diet_paleo"></button>
+              <button class="goal-chip" data-val="gluten_free" onclick="selectDiet(this)" data-i18n="diet_gluten"></button>
+            </div>
+          </div>
+
+          <div class="profile-section-card">
+            <h3 class="section-heading" data-i18n="cuisine_title"></h3>
+            <p class="section-desc" data-i18n="cuisine_sub"></p>
+            <div class="goal-chips-row">
+              <button class="goal-chip" data-val="українська"         onclick="toggleCuisine(this)">🇺🇦 Українська</button>
+              <button class="goal-chip" data-val="італійська"         onclick="toggleCuisine(this)">🇮🇹 Italiana</button>
+              <button class="goal-chip" data-val="азіатська"          onclick="toggleCuisine(this)">🥢 Asian</button>
+              <button class="goal-chip" data-val="середземноморська"  onclick="toggleCuisine(this)">🫒 Mediterranean</button>
+              <button class="goal-chip" data-val="американська"       onclick="toggleCuisine(this)">🍔 American</button>
+              <button class="goal-chip" data-val="мексиканська"       onclick="toggleCuisine(this)">🌮 Mexican</button>
+              <button class="goal-chip" data-val="французька"         onclick="toggleCuisine(this)">🥐 Française</button>
+              <button class="goal-chip" data-val="японська"           onclick="toggleCuisine(this)">🍱 Japanese</button>
+            </div>
+          </div>
+
+          <div class="profile-section-card">
+            <h3 class="section-heading" data-i18n="stoplist_title"></h3>
+            <p class="section-desc" data-i18n="stoplist_sub"></p>
+            <div class="ing-row">
+              <input type="text" id="disliked-input"
+                data-i18n="stoplist_ph" data-i18n-attr="placeholder"
+                onkeydown="if(event.key==='Enter')addDislikedChip()"/>
+              <button class="btn-add-main" onclick="addDislikedChip()">+</button>
+            </div>
+            <div id="disliked-chips" class="chips-container"></div>
+          </div>
+
+          <div class="profile-section-card">
+            <h3 class="section-heading" data-i18n="always_title"></h3>
+            <p class="section-desc" data-i18n="always_sub"></p>
+            <div class="ing-row">
+              <input type="text" id="always-have-input"
+                data-i18n="always_ph" data-i18n-attr="placeholder"
+                onkeydown="if(event.key==='Enter')addAlwaysHaveChip()"/>
+              <button class="btn-add-main" onclick="addAlwaysHaveChip()">+</button>
+            </div>
+            <div id="always-have-chips" class="chips-container"></div>
+          </div>
+
+          <div class="profile-section-card">
+            <h3 class="section-heading" data-i18n="appliance_title"></h3>
+            <div class="ing-row">
+              <input type="text" id="appliance-input"
+                data-i18n="appliance_ph" data-i18n-attr="placeholder"
+                onkeydown="if(event.key==='Enter')addApplianceChip()"/>
+              <button class="btn-add-main" onclick="addApplianceChip()">+</button>
+            </div>
+            <div id="appliance-chips" class="chips-container"></div>
+          </div>
+
+          <div class="profile-section-card">
+            <h3 class="section-heading" data-i18n="allergy_title"></h3>
+            <div class="ing-row">
+              <input type="text" id="allergy-input"
+                data-i18n="allergy_ph" data-i18n-attr="placeholder"
+                onkeydown="if(event.key==='Enter')addAllergyChip()"/>
+              <button class="btn-add-main" onclick="addAllergyChip()">+</button>
+            </div>
+            <div id="allergy-chips" class="chips-container"></div>
+          </div>
+
+        </div>
+      </div>
+
+      <button class="btn-primary profile-save-btn" onclick="saveProfile()" data-i18n="profile_save"></button>
+      <p id="profile-msg" class="success-msg"></p>
+    </div>
+
+    <!-- ── SETTINGS ───────────────────────────────────── -->
+    <div id="settings-screen" class="page">
+      <div class="page-header">
+        <h1 class="page-title" data-i18n="settings_title"></h1>
+        <p class="page-sub" data-i18n="settings_sub"></p>
+      </div>
+      <div class="settings-grid">
+
+        <!-- Appearance: theme toggle lives here only -->
+        <div class="settings-card">
+          <h3 class="section-heading" data-i18n="appear_title"></h3>
+          <div class="setting-row">
+            <div class="setting-info">
+              <div class="setting-name" data-i18n="theme_name"></div>
+              <div class="setting-desc" data-i18n="theme_desc"></div>
+            </div>
+            <label class="theme-switch theme-switch-sm">
+              <input type="checkbox" class="theme-switch__checkbox" id="theme-checkbox-2"
+                onchange="toggleTheme(this.checked)"/>
+              <div class="theme-switch__container">
+                <div class="theme-switch__clouds"></div>
+                <div class="theme-switch__stars-container">
+                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 55" fill="none">
+                    <path fill-rule="evenodd" clip-rule="evenodd" d="M135.831 3.00688C135.055 3.85027 134.111 4.29946 133 4.35447C134.111 4.40947 135.055 4.85867 135.831 5.71123C136.607 6.55462 136.996 7.56303 136.996 8.72727C136.996 7.95722 137.172 7.25134 137.525 6.59129C137.886 5.93124 138.372 5.39954 138.98 5.00535C139.598 4.60199 140.268 4.39114 141 4.35447C139.88 4.2903 138.936 3.85027 138.16 3.00688C137.384 2.16348 136.996 1.16425 136.996 0C136.996 1.16425 136.607 2.16348 135.831 3.00688ZM31 23.3545C32.1114 23.2995 33.0551 22.8503 33.8313 22.0069C34.6075 21.1635 34.9956 20.1642 34.9956 19C34.9956 20.1642 35.3837 21.1635 36.1599 22.0069C36.9361 22.8503 37.8798 23.2903 39 23.3545C38.2679 23.3911 37.5976 23.602 36.9802 24.0053C36.3716 24.3995 35.8864 24.9312 35.5248 25.5913C35.172 26.2513 34.9956 26.9572 34.9956 27.7273C34.9956 26.563 34.6075 25.5546 33.8313 24.7112C33.0551 23.8587 32.1114 23.4095 31 23.3545ZM0 36.3545C1.11136 36.2995 2.05513 35.8503 2.83131 35.0069C3.6075 34.1635 3.99559 33.1642 3.99559 32C3.99559 33.1642 4.38368 34.1635 5.15987 35.0069C5.93605 35.8503 6.87982 36.2903 8 36.3545C7.26792 36.3911 6.59757 36.602 5.98015 37.0053C5.37155 37.3995 4.88644 37.9312 4.52481 38.5913C4.172 39.2513 3.99559 39.9572 3.99559 40.7273C3.99559 39.563 3.6075 38.5546 2.83131 37.7112C2.05513 36.8587 1.11136 36.4095 0 36.3545ZM56.8313 24.0069C56.0551 24.8503 55.1114 25.2995 54 25.3545C55.1114 25.4095 56.0551 25.8587 56.8313 26.7112C57.6075 27.5546 57.9956 28.563 57.9956 29.7273C57.9956 28.9572 58.172 28.2513 58.5248 27.5913C58.8864 26.9312 59.3716 26.3995 59.9802 26.0053C60.5976 25.602 61.2679 25.3911 62 25.3545C60.8798 25.2903 59.9361 24.8503 59.1599 24.0069C58.3837 23.1635 57.9956 22.1642 57.9956 21C57.9956 22.1642 57.6075 23.1635 56.8313 24.0069ZM81 25.3545C82.1114 25.2995 83.0551 24.8503 83.8313 24.0069C84.6075 23.1635 84.9956 22.1642 84.9956 21C84.9956 22.1642 85.3837 23.1635 86.1599 24.0069C86.9361 24.8503 87.8798 25.2903 89 25.3545C88.2679 25.3911 87.5976 25.602 86.9802 26.0053C86.3716 26.3995 85.8864 26.9312 85.5248 27.5913C85.172 28.2513 84.9956 28.9572 84.9956 29.7273C84.9956 28.563 84.6075 27.5546 83.8313 26.7112C83.0551 25.8587 82.1114 25.4095 81 25.3545ZM136 36.3545C137.111 36.2995 138.055 35.8503 138.831 35.0069C139.607 34.1635 139.996 33.1642 139.996 32C139.996 33.1642 140.384 34.1635 141.16 35.0069C141.936 35.8503 142.88 36.2903 144 36.3545C143.268 36.3911 142.598 36.602 141.98 37.0053C141.372 37.3995 140.886 37.9312 140.525 38.5913C140.172 39.2513 139.996 39.9572 139.996 40.7273C139.996 39.563 139.607 38.5546 138.831 37.7112C138.055 36.8587 137.111 36.4095 136 36.3545ZM101.831 49.0069C101.055 49.8503 100.111 50.2995 99 50.3545C100.111 50.4095 101.055 50.8587 101.831 51.7112C102.607 52.5546 102.996 53.563 102.996 54.7273C102.996 53.9572 103.172 53.2513 103.525 52.5913C103.886 51.9312 104.372 51.3995 104.98 51.0053C105.598 50.602 106.268 50.3911 107 50.3545C105.88 50.2903 104.936 49.8503 104.16 49.0069C103.384 48.1635 102.996 47.1642 102.996 46C102.996 47.1642 102.607 48.1635 101.831 49.0069Z" fill="currentColor"/>
+                  </svg>
+                </div>
+                <div class="theme-switch__circle-container">
+                  <div class="theme-switch__sun-moon-container">
+                    <div class="theme-switch__moon">
+                      <div class="theme-switch__spot"></div>
+                      <div class="theme-switch__spot"></div>
+                      <div class="theme-switch__spot"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <!-- Language -->
+        <div class="settings-card">
+          <h3 class="section-heading" data-i18n="lang_title"></h3>
+          <p class="section-desc" data-i18n="lang_desc"></p>
+          <div class="lang-grid">
+            <button class="lang-btn active" data-val="uk" onclick="selectLang(this)">🇺🇦 Українська</button>
+            <button class="lang-btn" data-val="en"  onclick="selectLang(this)">🇬🇧 English</button>
+            <button class="lang-btn" data-val="es"  onclick="selectLang(this)">🇪🇸 Español</button>
+            <button class="lang-btn" data-val="it"  onclick="selectLang(this)">🇮🇹 Italiano</button>
+            <button class="lang-btn" data-val="de"  onclick="selectLang(this)">🇩🇪 Deutsch</button>
+            <button class="lang-btn" data-val="nl"  onclick="selectLang(this)">🇳🇱 Nederlands</button>
+            <button class="lang-btn" data-val="fr"  onclick="selectLang(this)">🇫🇷 Français</button>
+          </div>
+        </div>
+
+        <!-- AI generation -->
+        <div class="settings-card">
+          <h3 class="section-heading" data-i18n="gen_title"></h3>
+          <div class="setting-row">
+            <div class="setting-info">
+              <div class="setting-name" data-i18n="count_name"></div>
+              <div class="setting-desc" data-i18n="count_desc"></div>
+            </div>
+            <select id="setting-recipe-count" onchange="saveSetting('recipeCount',this.value)">
+              <option value="1">1</option>
+              <option value="3" selected>3</option>
+              <option value="5">5</option>
+            </select>
+          </div>
+          <div class="setting-row">
+            <div class="setting-info">
+              <div class="setting-name" data-i18n="diff_name"></div>
+              <div class="setting-desc" data-i18n="diff_desc"></div>
+            </div>
+            <select id="setting-difficulty" onchange="saveSetting('difficulty',this.value)">
+              <option value=""       data-i18n="diff_any"></option>
+              <option value="легко"  data-i18n="diff_easy"></option>
+              <option value="середньо" data-i18n="diff_med"></option>
+              <option value="складно"  data-i18n="diff_hard"></option>
+            </select>
+          </div>
+          <div class="setting-row">
+            <div class="setting-info">
+              <div class="setting-name" data-i18n="portions_name"></div>
+              <div class="setting-desc" data-i18n="portions_desc"></div>
+            </div>
+            <select id="setting-portions" onchange="saveSetting('portions',this.value)">
+              <option value="1">1</option>
+              <option value="2" selected>2</option>
+              <option value="4">4</option>
+            </select>
+          </div>
+          <div class="setting-row">
+            <div class="setting-info">
+              <div class="setting-name" data-i18n="creative_name"></div>
+              <div class="setting-desc" data-i18n="creative_desc"></div>
+            </div>
+            <select id="setting-creativity" onchange="saveSetting('creativity',this.value)">
+              <option value="simple"   data-i18n="creative_simple"></option>
+              <option value="balanced" selected data-i18n="creative_bal"></option>
+              <option value="creative" data-i18n="creative_creat"></option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Images -->
+        <div class="settings-card">
+          <h3 class="section-heading" data-i18n="img_title"></h3>
+          <div class="setting-row">
+            <div class="setting-info">
+              <div class="setting-name" data-i18n="img_gen_name"></div>
+              <div class="setting-desc" data-i18n="img_gen_desc"></div>
+            </div>
+            <label class="toggle-simple">
+              <input type="checkbox" id="setting-images" checked
+                onchange="saveSetting('generateImages', this.checked)"/>
+              <span class="toggle-simple-track"></span>
+            </label>
+          </div>
+          <div class="setting-row">
+            <div class="setting-info">
+              <div class="setting-name" data-i18n="img_style_name"></div>
+              <div class="setting-desc" data-i18n="img_style_desc"></div>
+            </div>
+            <select id="setting-img-style" onchange="saveSetting('imageStyle',this.value)">
+              <option value="photo"        data-i18n="img_photo"></option>
+              <option value="illustration" data-i18n="img_illus"></option>
+              <option value="watercolor"   data-i18n="img_water"></option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Danger zone -->
+        <div class="settings-card settings-card-danger">
+          <h3 class="section-heading" data-i18n="danger_title"></h3>
+          <div class="setting-row">
+            <div class="setting-info">
+              <div class="setting-name" data-i18n="clear_name"></div>
+              <div class="setting-desc" data-i18n="clear_desc"></div>
+            </div>
+            <button class="btn-danger-sm" data-i18n="clear_btn" onclick="clearInventory()"></button>
+          </div>
+          <div class="setting-row">
+            <div class="setting-info">
+              <div class="setting-name" data-i18n="reset_name"></div>
+              <div class="setting-desc" data-i18n="reset_desc"></div>
+            </div>
+            <button class="btn-danger-sm" data-i18n="reset_btn" onclick="resetSettings()"></button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </div><!-- end content-area -->
+</div><!-- end app-shell -->
+
+<!-- ══ MODAL ══════════════════════════════════════════ -->
+<div id="modal-overlay" class="modal-overlay" style="display:none" onclick="closeModal(event)">
+  <div class="modal-card">
+    <button class="modal-close" onclick="closeModalBtn()">✕</button>
+    <img id="modal-img" src="" alt="" class="modal-img" style="display:none"
+      onerror="this.style.display='none'"/>
+    <div class="modal-body">
+      <h2 id="modal-title" class="modal-title"></h2>
+      <div class="modal-meta-row">
+        <span class="modal-time" id="modal-time"></span>
+        <div id="modal-rating" class="star-rating"></div>
+      </div>
+      <div id="modal-kbju" class="modal-kbju"></div>
+      <h4 class="modal-section-title" data-i18n="modal_steps"></h4>
+      <ol id="modal-steps" class="steps-list"></ol>
+      <div id="modal-notes-block" style="display:none">
+        <h4 class="modal-section-title" data-i18n="modal_notes"></h4>
+        <textarea id="modal-notes" class="notes-textarea"
+          data-i18n="modal_notes_ph" data-i18n-attr="placeholder"></textarea>
+        <button class="btn-save-notes" onclick="saveNotes()" data-i18n="modal_notes_save"></button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Scripts at end of body so DOM is ready before i18n runs -->
+<script src="/static/i18n.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>
